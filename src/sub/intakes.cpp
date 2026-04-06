@@ -2,281 +2,300 @@
 #include "config.hpp"
 #include "globals.h"// IWYU pragma: keep
 #include "pros/misc.h"
+#include "display.hpp"
 
 using namespace Robot;
 using namespace Robot::Globals;
+using namespace Robot::Config;
 
 
 
 
-Intake::Intake() : state(0), storage(false), skills(true) {}
+Intake::Intake() : state(0), storage(false), currentMode(NONE) {}
 
 int state = -1;
+bool Intake::storing() {
+  if (hood.is_extended()) {
+    return true;
+  }
+  else {
+    return false;
+  }
+}
+bool Intake::forMid() {
+  if (midGoal.is_extended()) {
+    return true;
+  }
+  else {
+    return false;
+  }
+}
+void Intake::setMode(IntakeMode mode) {
+  currentMode = mode;
+
+  switch (currentMode) {
+    case NONE:
+      intake(0);
+      hood.retract();
+      midGoal.retract();
+      lowGoal.retract();
+      storage = false;
+      break;
+
+    case MID_GOAL:
+      currentMode = MID_GOAL;
+      hood.retract();
+      midGoal.retract();
+      lowGoal.retract();
+      storage = false;
+      if (Config::prematches.skillsMode) {
+        intake(9); // mid goal skills mode (mid speed)
+      } else {
+        intake(5); // mid goal regular max speed
+      }
+      break;
+
+    case LONG_GOAL:
+      currentMode = LONG_GOAL;
+      hood.retract();
+      if (!midGoal.is_extended()) {
+        midGoal.extend();
+      }
+      lowGoal.retract();
+      storage = false;
+      intake(1);
+      break;
+
+    case OUTTAKE:
+      currentMode = OUTTAKE;
+      if (!lowGoal.is_extended()) {
+        lowGoal.extend();
+      }
+      midGoal.retract();
+      hood.retract();
+      storage = false;
+      if (Config::prematches.skillsMode) {
+        intake(10); // outtake skills mode (mid speed out)
+      } else {
+        intake(2);  // outtake regular
+      }
+      break;
+
+    case STORE:
+      currentMode = STORE;
+      midGoal.retract();
+      lowGoal.retract();
+      hood.extend();
+      storage = true;
+      intake(3);
+      break;
+
+    default:
+      intake(0);
+      hood.retract();
+      midGoal.retract();
+      lowGoal.retract();
+      storage = false;
+      currentMode = NONE;
+      break;
+  }
+}
+
 void Intake::intake(int state) {
   // OVERALL INTAKE FUNCTIONS
   // stop
   if (state == 0) {
-    storage = false;
-    topIntake.move_velocity(STOPPED_VELOCITY);
-    sprocketIntake.move_velocity(STOPPED_VELOCITY);
-    flexIntake.move_velocity(STOPPED_VELOCITY);
+    bottomIntake.move_velocity(0);
+    topIntake.move_velocity(0);
   }
-  // long goal
+  // Max speed
   else if (state == 1) {
     storage = false;
-    midGoal.retract();
-    topIntake.move_velocity(MAX_55_VELOCITY);
-    sprocketIntake.move_velocity(MAX_11_VELOCITY);
-    flexIntake.move_velocity(MAX_55_VELOCITY);
+    bottomIntake.move_velocity(rpms.MAX_11V_RPM);
+    topIntake.move_velocity(rpms.MAX_11V_RPM);
   }
-  // upper goal
+  // Max speed outtake
   else if (state == 2) {
     storage = false;
-    topIntake.move_velocity(-MAX_55_VELOCITY);
-    sprocketIntake.move_velocity(-MAX_11_VELOCITY);
-    flexIntake.move_velocity(-MAX_55_VELOCITY);
-    pros::delay(170);
-    topIntake.move_velocity(-MAX_55_VELOCITY);
-    sprocketIntake.move_velocity(MAX_11_VELOCITY);
-    flexIntake.move_velocity(MAX_55_VELOCITY);
+    bottomIntake.move_velocity(-rpms.MAX_11V_RPM);
+    topIntake.move_velocity(-rpms.MAX_11V_RPM);
   }
-  // low goal
+
+  // Store blocks
   else if (state == 3) {
-    storage = false;
-    topIntake.move(-100);
-    sprocketIntake.move_velocity(-MAX_11_VELOCITY);
-    flexIntake.move_velocity(-MAX_55_VELOCITY);
+    storage = true;
+    hood.extend();
+    bottomIntake.move_velocity(rpms.MAX_11V_RPM);
+    topIntake.move_velocity(rpms.MAX_11V_RPM);
   }
-  // skills upper
+
+  // Store and stop intake
   else if (state == 4) {
-    storage = false;
-    topIntake.move_velocity(-HALFED_55_VELOCITY);
-    sprocketIntake.move_velocity(-MAX_11_VELOCITY);
-    flexIntake.move_velocity(-HALFED_55_VELOCITY);
+    storage = true;
+    bottomIntake.move_velocity(rpms.STOPPED_VELOCITY);
+    topIntake.move_velocity(rpms.STOPPED_VELOCITY);
   }
-  // skills low
+
+  // Max Speed Mid scoring
   else if (state == 5) {
     storage = false;
-    topIntake.move_velocity(-HALFED_55_VELOCITY);
-    sprocketIntake.move_velocity(-MAX_11_VELOCITY);
-    flexIntake.move_velocity(-HALFED_55_VELOCITY);
-  }
-  // store
-  else if (state == 6) {
-    midGoal.extend();
-    storage = true;
-    flexIntake.move(127);
-      sprocketIntake.move(127);
-      topIntake.move(127); // run intake when piston is toggled
-
+    bottomIntake.move_velocity(rpms.MAX_11V_RPM);
+    topIntake.move_velocity(rpms.MAX_11V_RPM);
   }
 
-  else if (state == 7) {
-    topIntake.move_velocity(-MAX_55_VELOCITY);
-    sprocketIntake.move_velocity(-MAX_11_VELOCITY);
-  }
-
-  // Skills upper goal with delay
-  else if (state == 8) {
-        topIntake.move_velocity(-MAX_55_VELOCITY);
-    sprocketIntake.move_velocity(-MAX_11_VELOCITY);
-    flexIntake.move_velocity(-HALFED_55_VELOCITY);
-    pros::delay(250);
-    topIntake.move_velocity(-100);
-    sprocketIntake.move_velocity(MAX_11_VELOCITY);
-    flexIntake.move_velocity(MAX_55_VELOCITY);
-  }
-
+    // Half speed mid scoring for skills
   else if (state == 9) {
- topIntake.move_velocity(-MAX_55_VELOCITY);
-    sprocketIntake.move_velocity(-MAX_11_VELOCITY);
-    flexIntake.move_velocity(-MAX_55_VELOCITY);
-    pros::delay(300);
-    topIntake.move(-127);
-    sprocketIntake.move_velocity(MAX_11_VELOCITY);
-    flexIntake.move_velocity(MAX_55_VELOCITY);
+    storage = false;
+    bottomIntake.move_velocity(rpms.MID_11V_RPM);
+    topIntake.move_velocity(rpms.MID_11V_RPM);
   }
 
+
+  // half speed low scoring for skills
   else if (state == 10) {
-    topIntake.move(90);
-    sprocketIntake.move_velocity(-MAX_11_VELOCITY);
-    flexIntake.move_velocity(-MAX_55_VELOCITY);
-  }
+    storage = false;
+    bottomIntake.move_velocity(-rpms.MID_11V_RPM);
+    topIntake.move_velocity(-rpms.MID_11V_RPM);
+  }  
+}
 
- }
+// intake is stopped 
+// hood is retracted
+// Just open hood when scoring. If hood is open, then stop intake 
 
 
 int Intake::getState() {
-  int state;
-  if (sprocketIntake.get_target_velocity() == MAX_11_VELOCITY) {
-    if (topIntake.get_target_velocity() == -MAX_55_VELOCITY) {
-      state = 2;
-    }
-    else if (topIntake.get_target_velocity() == -HALFED_55_VELOCITY) {
-      state = 5;
-    }
-    else {
-      state = 1;
-    }
-  }
-  else if (sprocketIntake.get_target_velocity() == 0) {
-    state = 0;
-  }
-  else {
-    state = 4;
-  }
+  return static_cast<int>(currentMode);
+}
 
-  return state;
+const char* Intake::getModeString() {
+    switch (currentMode) {
+        case NONE: return "None";
+        case MID_GOAL: return "Mid Goal";
+        case LONG_GOAL: return "Long Goal";
+        case OUTTAKE: return "Outtake";
+        case STORE: return "Store";
+        default: return "Unknown";
+    }
 }
 
 void Intake::stopTOP() {
-  if (storage == true && ((coloring.get_hue() >= 0 && coloring.get_hue() <= 30.0) || (coloring.get_hue() >= 190.0 && coloring.get_hue() <= 210.0))) {
-    topIntake.move_velocity(STOPPED_VELOCITY);
-  }
 }
 
-// Run the MID GOAL intake system
-void Intake::run() {
-  if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1)) {
-      midGoal.extend();
-      int intakeState = sprocketIntake.get_direction(); // get current intake direction
-      // pros::lcd::print(4, "intake state: %d", intakeState);
-      if (storage == true) {
-      storage = false;
-      topIntake.move(-127); // run intake when piston is toggled
-      flexIntake.move(-127);
-      sprocketIntake.move(-127);
-          pros::delay(300);
-    topIntake.move(-127);
-    sprocketIntake.move(127);
-    flexIntake.move_velocity(MAX_55_VELOCITY);
-
-          // for skills
-    // topIntake.move(-30);
-    // sprocketIntake.move(120);
-    // flexIntake.move_velocity(MAX_55_VELOCITY);
-
-      }
-      else if (intakeState==1 && storage==false){
-        topIntake.move(0);
-        flexIntake.move(0);
-        sprocketIntake.move(0);
-      }
-      else{
-        storage = false;
-    topIntake.move_velocity(-MAX_55_VELOCITY);
-    sprocketIntake.move_velocity(-MAX_11_VELOCITY);
-    flexIntake.move_velocity(-MAX_55_VELOCITY);
-    pros::delay(300);
-    topIntake.move(-42);
-    sprocketIntake.move_velocity(MAX_11_VELOCITY);
-    flexIntake.move_velocity(MAX_55_VELOCITY);
-      }
-
-      
-    
-
-      }
-    
-    //           topIntake.move_velocity(-MAX_55_VELOCITY);
-    // sprocketIntake.move_velocity(-MAX_11_VELOCITY);
-    // flexIntake.move_velocity(-MAX_55_VELOCITY);
-    // pros::delay(300);
-    // topIntake.move(-127);
-    // sprocketIntake.move_velocity(MAX_11_VELOCITY);
-    // flexIntake.move_velocity(MAX_55_VELOCITY);
-
-  // Long goal 
-  if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_R2)) {
-      midGoal.retract();
-      int intakeState = sprocketIntake.get_direction(); // get current intake direction
-      // pros::lcd::print(4, "intake state: %d", intakeState);
-      if (storage == true) {
-      storage = false;
-      topIntake.move(127); // run intake when piston is toggled
-      flexIntake.move(127);
-      sprocketIntake.move(127);
-
-      }
-      else if (intakeState==1 && storage==false){
-        topIntake.move(0);
-        flexIntake.move(0);
-        sprocketIntake.move(0);
-      }
-      else{
-        storage = false;
-      topIntake.move(127); // run intake when piston is toggled
-      flexIntake.move(127);
-      sprocketIntake.move(127);
-      }
-  }
-
-// Outtake 
-  if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L2)) {
-    int intakeState = sprocketIntake.get_direction(); // get current intake direction
-      // pros::lcd::print(4, "intake state: %d", intakeState);
-      if (intakeState==-1){
-        flexIntake.move(0);
-        sprocketIntake.move(0);
-        topIntake.move(0);
-      }
-      else{
-        if (Config::prematches.skillsMode) {
-          storage = false;
-          topIntake.move(-90); // run intake when piston is toggled
-          sprocketIntake.move(-127); // run intake when piston is toggled
-          flexIntake.move(-90);
-        }
-        else {
-          storage = false;
-          topIntake.move(-90); // run intake when piston is toggled
-          sprocketIntake.move(-127); // run intake when piston is toggled
-          flexIntake.move(-90);
-        }
-      }
-  }
-  //R1 store
+//R1 store
   //R2 score long
   //L1 middle goal scoring, always close the hood (retracted)
   //L2 outtake 
   //arrow up initiate wing 
   //X is tonguemech, retract after being pressed once again 
 
-//STORE
-  if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_R1)) {
-      midGoal.extend();
-      int intakeState = sprocketIntake.get_direction(); // get current intake direction
-      // pros::lcd::print(4, "intake state: %d", intakeState);
-      if (intakeState== 1 && storage==false){
-        storage = true;
-        sprocketIntake.move(127);
-        flexIntake.move(127);
-        topIntake.move(127);
+          // Extending low goal is to activate lift
 
+        // midGoal.extend(); Extending is to score long goal
+
+        // hood.extend(); Activate storage
+
+
+// Run the intake system for drivers
+void Intake::run() {
+  // L1: Mid goal
+  if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1)) {
+    if (currentMode == MID_GOAL) {
+      // stop
+      currentMode = NONE;
+      intake(0);
+      hood.retract();
+      midGoal.retract();
+      lowGoal.retract();
+      storage = false;
+    } else {
+      // start mid goal
+      currentMode = MID_GOAL;
+      hood.retract();
+      midGoal.retract();
+      storage = false;
+      intake(5);
+    }
+  }
+
+  // R2: Long goal
+  if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_R2)) {
+    if (currentMode == LONG_GOAL) {
+      // stop
+      currentMode = NONE;
+      intake(0);
+      hood.retract();
+      midGoal.retract();
+      lowGoal.retract();
+      storage = false;
+    } else {
+      // start long goal
+      currentMode = LONG_GOAL;
+      hood.retract();
+      if (!midGoal.is_extended()) {
+        midGoal.extend();
       }
-      else if (intakeState==1){
-        sprocketIntake.move(0);
-        flexIntake.move(0);
-        topIntake.move(0);
+      storage = false;
+      intake(1);
+    }
+  }
+
+  // L2: Outtake
+  if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L2)) {
+    if (currentMode == OUTTAKE) {
+      // stop
+      currentMode = NONE;
+      intake(0);
+      hood.retract();
+      midGoal.retract();
+      lowGoal.retract();
+      storage = false;
+    } else {
+      // start outtake
+      currentMode = OUTTAKE;
+      if (!lowGoal.is_extended()) {
+        lowGoal.extend();
       }
-      else{
-        storage = true;
-      flexIntake.move(127);
-      sprocketIntake.move(127);
-      topIntake.move(127); // run intake when piston is toggled
+      storage = false;
+      if (Config::prematches.skillsMode) {
+        intake(10);
+      } else {
+        intake(2);
       }
-    
+    }
+  }
+
+  // R1: Store
+  if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_R1)) {
+    log_event("Storage toggled");
+    if (currentMode == STORE) {
+      // stop
+      currentMode = NONE;
+      intake(0);
+      midGoal.retract();
+      lowGoal.retract();
+      storage = false;
+    } else {
+      // start store
+      currentMode = STORE;
+      midGoal.retract();
+      hood.extend();
+      if (lowGoal.is_extended()) {
+        lowGoal.retract();
+      }
+      storage = true;
+      intake(3);
+    }
   }
 }
-
 
 // // Color sorting
 void Intake::color_sort() {
   if (Config::prematches.inAuton && Intake::getState() == 1) {
   // if (Intake::getState() == 1) {
-     coloring.set_led_pwm(50);
-    if ((coloring.get_hue() >= 0 && coloring.get_hue() <= 30.0 && !Config::prematches.allianceIsRed) 
-    || (coloring.get_hue() >= 190.0 && coloring.get_hue() <= 210.0 && Config::prematches.allianceIsRed)){
+    intakeC.set_led_pwm(50);
+    if ((intakeC.get_hue() >= 0 && intakeC.get_hue() <= 30.0 && !Config::prematches.allianceIsRed) 
+    || (intakeC.get_hue() >= 190.0 && intakeC.get_hue() <= 210.0 && Config::prematches.allianceIsRed)){
       Intake::intake(2);
       pros::delay(500);
       Intake::intake(1);
@@ -291,11 +310,3 @@ void Intake::park() {
   }
 }
 
-// int Intake::flexIntakeVelocityDeterminer() {
-//   if (tonguemech.extended()) {
-//     return MAX_55_VELOCITY;
-//   }
-//   else {
-//     return HALFED_55_VELOCITY;
-//   }
-// }

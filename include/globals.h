@@ -50,8 +50,6 @@ namespace Robot {
     // Intakes
     extern pros::Motor bottomIntake;
     extern pros::Motor topIntake;
-    extern pros::Motor sprocketIntake;
-    extern pros::Motor flexIntake;
 
 
     // Rotational
@@ -59,19 +57,24 @@ namespace Robot {
     extern pros::Rotation* autonSelector;
 
     // Optical
-    extern pros::Optical coloring;
+    extern pros::Optical intakeC;
+    extern pros::Optical tongueC;
 
     // Distance
-    extern pros::Distance back;
+    extern pros::Distance backD;
     extern pros::Distance leftD;
     extern pros::Distance rightD;
-
+    extern pros::Distance frontD;
     // Pneumatics
     extern pros::adi::Pneumatics  tonguemech;
     extern pros::adi::Pneumatics  wing;
-    extern pros::adi::Pneumatics  doubleParking;
-    extern pros::adi::Pneumatics  midGoal;  
+    extern pros::adi::Pneumatics hood;
+    extern pros::adi::Pneumatics doubleParking;
+    extern pros::adi::Pneumatics midGoal;  
+    extern pros::adi::Pneumatics lowGoal;  
 
+    // IMU
+    extern pros::IMU imu;
 
     // Odometry wheels
     extern pros::Rotation horizontalEnc; 

@@ -22,24 +22,23 @@ ASSET(ringTest_txt); // '.' replaced with "_" to make c++ happy
  * to keep execution time for this mode under a few seconds.
  */
 
-bool whileAuton = true;
-bool whileInit = true;
-void initialize() {
-  // pros::lcd::initialize();
 
+
+void initialize() {
+  // Start custom display
   start();
+
+  // Calibrate lemlib chassis 
   chassis.calibrate();
 
 
 
   Config::prematches.allianceIsRed = true;
+
+
   pros::Task screenTask([&]() {
     while (true) {
-      if (!whileAuton) {
-      subsystem.intake.stopTOP();
-      }
       // subsystem.intake.color_sort();
-      
       update_temp_row(1, "Left Front", ports.LEFT_FRONT_PORT, leftFront.get_temperature(), leftFront.get_target_velocity(), leftFront.get_actual_velocity(), leftFront.get_voltage());
       update_temp_row(2, "Left Mid", ports.LEFT_MID_PORT, leftMid.get_temperature(), leftMid.get_target_velocity(), leftMid.get_actual_velocity(), leftMid.get_voltage());
       update_temp_row(3, "Left Back", ports.LEFT_BACK_PORT, leftBack.get_temperature(), leftBack.get_target_velocity(), leftBack.get_actual_velocity(), leftBack.get_voltage());
@@ -53,13 +52,14 @@ void initialize() {
 
       
       // autonSystem.auton.controllerAutonSelection();
+
       // print robot location to the brain screen
       autonSystem.auton.autonSelection();
       print_console(1, "X: %f", chassis.getPose().x);
       print_console(2, "Y: %f", chassis.getPose().y);
       print_console(3, "Theta: %f", chassis.getPose().theta);
       print_console(4, "Alliance: %s", Config::prematches.allianceIsRed ? "Red" : "Blue");
-      print_console(5, "INTAKE INFOOO");
+      print_console(5, "INTAKE: %s", subsystem.intake.getModeString());
       print_console(6, "Auton Set to: %d", autonSystem.auton.autonRoute);
       print_console(7, "Route: %s", autonSystem.auton.routeSpecifics[autonSystem.auton.autonRoute]);
       print_console(8, "Auton Selector Value: %f", autonRotational.get_position());
@@ -91,9 +91,9 @@ void competition_initialize() {
   // chassis.turnToHeading(180,10000);
 
 void autonomous() {
-  whileInit = false;
-  autonSystem.auton.runSelectedAuton(autonSystem.auton.autonRoute);
-  // autonSystem.auton.runSelectedAuton(2);
+  // prematches.inAuton = true;
+  // autonSystem.auton.runSelectedAuton(Config::prematches.routeID);
+  // autonSystem.auton.runSelectedAuton(3);
   // chassis.setPose(0,0,0);
   // chassis.turnToHeading(180,10000);
   // chassis.moveToPoint(0,24,10000);
@@ -103,88 +103,66 @@ void autonomous() {
  * Runs in driver control
  */
 void opcontrol() {
-  // String and Integer
-  log_event("Started %s route #%d", "Red-Left", 2);
+  // Shift from Auton to Driver Control
+  prematches.inAuton = false;
+  chassis.setBrakeMode(pros::E_MOTOR_BRAKE_COAST);
+  chassis.cancelAllMotions();
+  log_event("Driver Control Started");
+
+
+  // subsystem.intake.skills = true;
+    if (prematches.skillsMode == true) {
+      wing.extend();
+    }
 
   // Floating point (Decimals)
   log_event("Battery at %.2f Volts", pros::battery::get_voltage() / 1000.0);
-
+  if (!prematches.skillsMode) {
+    log_event("Running in %s mode", prematches.allianceIsRed ? "Red" : "Blue");
+  }
   // Simple message
-  log_event("Inertial Sensor Calibrated.");
-    whileInit = false;
-    chassis.setBrakeMode(pros::E_MOTOR_BRAKE_COAST);
-    chassis.cancelAllMotions();
-    // subsystem.intake.skills = true;
-    if (subsystem.intake.skills == true) {
-      wing.extend();
-    }
+  
     
-    subsystem.intake.intake(0);
-    whileAuton = false;
     int leftStick, rightStick;
     while (true) {
 
       // run the subsystems
-      // subsystem.intake.run();
-      if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1)) {
-        log_event("l2 pressed");
-        int intakeState = bottomIntake.get_direction(); 
-        if (intakeState == 0) {
-          log_event("intakeState 0");
-          bottomIntake.move_velocity(600);
-          topIntake.move_velocity(rpms.MAX_11V_RPM);
-        }
-        else {
-          log_event("intakeState %d", intakeState);
-          bottomIntake.move_velocity(rpms.STOPPED_VELOCITY);
-          topIntake.move_velocity(rpms.STOPPED_VELOCITY);
-        }
-      }
-      else if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L2)) {
-        log_event("L2 Pressed");
-
-        int intakeState = bottomIntake.get_direction(); 
-        if (intakeState == 0) {
-          bottomIntake.move_velocity(-rpms.MAX_11V_RPM);
-          topIntake.move_velocity(-rpms.MAX_11V_RPM);
-        }
-        else {
-          bottomIntake.move_velocity(rpms.STOPPED_VELOCITY);
-          topIntake.move_velocity(rpms.STOPPED_VELOCITY);
-        }
-      }
-      
+      subsystem.intake.run();      
       subsystem.tongue.run();
       
-      // Tank Drive
+      // // Tank Drive
       int dir = master.get_analog(ANALOG_LEFT_Y);    // Gets amount forward/backward from left joystick
-      int turn = master.get_analog(ANALOG_RIGHT_X);  // Gets the turn left/right from right joystick
-      // if (dir<= 0) {
-      //   leftStick = -dir * dir * 1/127;
-      // }
-      // else {
-      //   leftStick = dir * dir * 1/127;
-      // }
-      // if (turn <= 0) {
-      //   rightStick = -turn * turn * 1/127;
-      // }
-      // else {
-      //   rightStick = turn * turn * 1/127;
-      // }
+      int turn = master.get_analog(ANALOG_RIGHT_Y);  // Gets the turn left/right from right joystick
+      if (dir<= 0) {
+        leftStick = -dir * dir * 1/127;
+      }
+      else {
+        leftStick = dir * dir * 1/127;
+      }
+      if (turn <= 0) {
+        rightStick = -turn * turn * 1/127;
+      }
+      else {
+        rightStick = turn * turn * 1/127;
+      }
 
-      // leftStick = dir * dir * dir * 1/16129;    // Cubic scaling for finer control
-      // rightStick = turn * turn * turn * 1/16129;  // Cubic scaling for finer control
-      // left.move(leftStick);                      // Sets left motor voltage
-      // right.move(rightStick); 
+      leftStick = dir * dir * dir * 1/16129;    // Cubic scaling for finer control
+      rightStick = turn * turn * turn * 1/16129;  // Cubic scaling for finer control
+      left.move(leftStick);                      // Sets left motor voltage
+      right.move(rightStick); 
 
-      chassis.curvature(dir, turn, false);
+      // chassis.curvature(dir, turn, false);
 
     
     
       // WING CONTROL
     if(master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT)) {
         wing.toggle();   // Y pressed → extend
-            log_event("Inertial Sensor Calibrated.");
+
+
+
+        log_event("Wing toggled");
+        log_event("Running in %s mode", prematches.allianceIsRed ? "Red" : "Blue");
 
     }
 

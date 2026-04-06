@@ -13,21 +13,22 @@ public:
     * Takes optional user input to control the direction of the intake system in
     * autonomous.
     */
-  const int MAX_55_VELOCITY=200;
-  const int MAX_11_VELOCITY=600;
-  const int HALFED_55_VELOCITY=100;
-  const int STOPPED_VELOCITY=0;
+  enum IntakeMode { NONE, MID_GOAL, LONG_GOAL, OUTTAKE, STORE };
+  bool forMid();
+  bool storing();
   void intake(int state);
+  void setMode(IntakeMode mode);
   void stopTOP();
   void run();
   void color_sort();
   void park();
   int getState();
-  bool skills;
+  const char* getModeString();
   bool storage;
   Intake();
   
 private:
   int state;
+  IntakeMode currentMode;
 };
 } // namespace Robot

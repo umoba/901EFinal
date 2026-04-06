@@ -22,7 +22,7 @@ lv_obj_t * btn_skills;
 
 // The names of your 12 routes
 const char * auton_map[] = {
-    "R1", "R2", "R3", "R4", "\n",
+    "R1", "R2", "R3", "Right 7 Blocks", "\n",
     "R5", "R6", "R7", "R8", "\n",
     "R9", "R10", "R11", "R12", ""
 };
@@ -117,7 +117,7 @@ static void auton_event_handler(lv_event_t * e) {
         log_event("Route Selected: %s", txt);
         
         // Example: If you have a variable to store the route index
-        // Robot::Config::prematches.routeID = id; 
+        Robot::Config::prematches.routeID = id; 
     }
 }
 
@@ -195,18 +195,22 @@ void sync_port_display() {
 
     // Sensors
     update_port_map(port::IMU_PORT,          "Inertial");
-    update_port_map(port::COLOR_PORT,        "Optical");
+    update_port_map(port::INTAKE_COLOR_PORT,        "Intake Color");
+    update_port_map(port::TONGUE_COLOR_PORT,         "Tongue Color");
     update_port_map(port::VERTICAL_ENCODER_PORT, "Odom Vert");
 
     // Distance Sensors
     update_port_map(port::FRONT_DIST_PORT,   "Dist Front");
     update_port_map(port::BACK_DIST_PORT,    "Dist Back");
+    update_port_map(port::LEFT_DIST_PORT,    "Dist Left");
+    update_port_map(port::RIGHT_DIST_PORT,   "Dist Right");
 
     // Pneumatics (ADI)
     update_port_map(port::TONGUE_PORT,         "Tongue Piston");
     update_port_map(port::WING_PORT,           "Wing Piston");
     update_port_map(port::DOUBLE_PARKING_PORT, "D-Park Piston");
-    update_port_map(port::MIDGOAL_PORT,        "MidGoal Piston");
+    update_port_map(port::MID_GOAL_PORT,        "Mid Goal Piston");
+    update_port_map(port::LOW_GOAL_PORT,        "Low Goal Piston");
 }
 
 

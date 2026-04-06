@@ -9,16 +9,16 @@
 #include "config.hpp"
 #include "globals.h"// IWYU pragma: keep
 #include "pros/misc.h"
-
 using namespace Robot;
 using namespace Robot::Globals;
+using namespace Robot::Config;
 
 AutonomousRoutes::AutonomousRoutes() {}
 // NEEDS TUNING
 void AutonomousRoutes::right7blocks() {
   // setting pose for autonomous route
     chassis.setPose(-57,-15, 270);
-    subsystem.intake.intake(6);
+    subsystem.intake.setMode(Intake::STORE);
     //heading to three balls + intake + tongue out
     chassis.moveToPoint(-28.5, -21, 700, {false});//heading: 55.849 
     pros::delay(700);
@@ -37,9 +37,9 @@ void AutonomousRoutes::right7blocks() {
     //score in long goal 
     chassis.moveToPoint(-26, -46, 1100); //271.246
     pros::delay(1000);
-    subsystem.intake.intake(1);
+    subsystem.intake.setMode(Intake::LONG_GOAL);
     pros::delay(2000);
-    subsystem.intake.intake(6);
+    subsystem.intake.setMode(Intake::STORE);
     tonguemech.toggle();
     chassis.moveToPoint(-45, -47, 800, {false});
     chassis.turnToPoint(-33, -35, 300);
@@ -260,6 +260,8 @@ pros::delay(100);
 
 
 void AutonomousRoutes::skills() {
+
+  prematches.skillsMode = true;
   // TO BE FILLED
 
   wing.extend();

@@ -5,8 +5,10 @@
 #include "pros/misc.h"
 #include "globals.h"
 #include "display.hpp"
+#include "config.hpp"
 using namespace Robot;
 using namespace Robot::Globals;
+using namespace Robot::Config;
 
 Auton::Auton() : locked(false),autonRoute(0), routeSpecifics(
   "NoAuton",
@@ -43,10 +45,10 @@ void Auton::autonSelection() {
       int routeNum = i / 3000;
       selectedAuton(routeNum);
       if (routeNum == 6) {
-        subsystem.intake.skills = true;
+        prematches.skillsMode = true;
       }
       else {
-        subsystem.intake.skills = false;
+        prematches.skillsMode = false;
       }
       // pros::lcd::print(5, "Auton Selector Value: %f", autonRotational.get_position());
       // pros::lcd::print(6, "Auton Selector Set to: %d", autonRoute);

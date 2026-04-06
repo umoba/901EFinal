@@ -5,6 +5,8 @@
 #include "config.hpp"
 #include "pros/motor_group.hpp"
 #include "pros/rotation.hpp"
+
+
 using namespace Robot::Config;
 
 namespace Robot {
@@ -27,16 +29,14 @@ namespace Robot {
     pros::Motor rightMid(ports.RIGHT_MID_PORT, pros::MotorGearset::blue);
     pros::Motor rightBack(ports.RIGHT_BACK_PORT, pros::MotorGearset::blue);
     // Chassis motors
-    pros::MotorGroup right({ports.RIGHT_BACK_PORT, ports.RIGHT_MID_PORT, ports.RIGHT_FRONT_PORT},pros::MotorGearset::blue);
-    pros::MotorGroup left({ports.LEFT_BACK_PORT, ports.LEFT_MID_PORT, ports.LEFT_FRONT_PORT},pros::MotorGearset::blue);
+    pros::MotorGroup right({ports.RIGHT_BACK_PORT, -ports.RIGHT_MID_PORT, ports.RIGHT_FRONT_PORT},pros::MotorGearset::blue);
+    pros::MotorGroup left({-ports.LEFT_BACK_PORT, ports.LEFT_MID_PORT, -ports.LEFT_FRONT_PORT},pros::MotorGearset::blue);
     
     // Intake motors
     pros::Motor bottomIntake(ports.BOTTOM_INTAKE_PORT, pros::MotorGearset::blue);
     pros::Motor topIntake(ports.TOP_INTAKE_PORT, pros::MotorGearset::blue);
     pros::MotorGroup wholeIntake({ports.BOTTOM_INTAKE_PORT, ports.TOP_INTAKE_PORT}, pros::MotorGearset::blue);
     // pros::Motor topIntake(-14, pros::MotorGearset::green);
-    pros::Motor flexIntake(2, pros::MotorGearset::green);
-    pros::Motor sprocketIntake(21, pros::MotorGearset::blue);
 
 
     // Rotational
@@ -44,20 +44,23 @@ namespace Robot {
     pros::Rotation* autonSelector = &autonRotational;
 
     // Optical
-    pros::Optical coloring(ports.COLOR_PORT);
+    pros::Optical intakeC(ports.INTAKE_COLOR_PORT);
+    pros::Optical tongueC(ports.TONGUE_COLOR_PORT);
 
     // // Distance
     pros::Distance backD(ports.BACK_DIST_PORT);
     pros::Distance leftD(ports.LEFT_DIST_PORT);
     pros::Distance rightD(ports.RIGHT_DIST_PORT);
     pros::Distance frontD(ports.FRONT_DIST_PORT);
-    pros::Distance tongueD(ports.TONGUE_DIST_PORT);
     
     // Pneumatics
     pros::adi::Pneumatics  tonguemech(ports.TONGUE_PORT, false);
     pros::adi::Pneumatics  wing(ports.WING_PORT, false);
+    pros::adi::Pneumatics  midGoal(ports.MID_GOAL_PORT, false);  
+    pros::adi::Pneumatics  lowGoal(ports.LOW_GOAL_PORT, false);
+    pros::adi::Pneumatics  hood(ports.STORAGE_PORT, false);  
     pros::adi::Pneumatics  doubleParking(ports.DOUBLE_PARKING_PORT, false);
-    pros::adi::Pneumatics  midGoal(ports.MIDGOAL_PORT, true);  
+
 
     // IMU
     pros::Imu imu(ports.IMU_PORT);

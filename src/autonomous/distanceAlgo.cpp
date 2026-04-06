@@ -30,7 +30,7 @@ double distanceAlgo::mmToInch(double mm) {
 }
 
 double distanceAlgo::backDist(){
-  return mmToInch (inchToMM(70.1) - (back.get_distance() + BACK_DIST_Z_IN));
+  return mmToInch (inchToMM(70.1) - (backD.get_distance() + BACK_DIST_Z_IN));
 }
 
 double distanceAlgo::leftDist(){
