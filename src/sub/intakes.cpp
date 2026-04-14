@@ -11,7 +11,7 @@ using namespace Robot::Config;
 
 
 
-Intake::Intake() : state(0), storage(false), currentMode(NONE) {}
+Intake::Intake() : state(0), storage(false), currentMode(NONE), detectedOtherColor(false), colorTask(NULL) {}
 
 int state = -1;
 bool Intake::storing() {
@@ -37,7 +37,7 @@ void Intake::setMode(IntakeMode mode) {
     case NONE:
       intake(0);
       hood.retract();
-      midGoal.retract();
+      midGoal.extend();
       lowGoal.retract();
       storage = false;
       break;
@@ -57,7 +57,7 @@ void Intake::setMode(IntakeMode mode) {
 
     case LONG_GOAL:
       currentMode = LONG_GOAL;
-      hood.retract();
+      hood.extend();
       if (!midGoal.is_extended()) {
         midGoal.extend();
       }
@@ -71,7 +71,7 @@ void Intake::setMode(IntakeMode mode) {
       if (!lowGoal.is_extended()) {
         lowGoal.extend();
       }
-      midGoal.retract();
+      midGoal.extend();
       hood.retract();
       storage = false;
       if (Config::prematches.skillsMode) {
@@ -83,9 +83,9 @@ void Intake::setMode(IntakeMode mode) {
 
     case STORE:
       currentMode = STORE;
-      midGoal.retract();
+      midGoal.extend();
       lowGoal.retract();
-      hood.extend();
+      hood.retract();
       storage = true;
       intake(3);
       break;
@@ -93,7 +93,7 @@ void Intake::setMode(IntakeMode mode) {
     default:
       intake(0);
       hood.retract();
-      midGoal.retract();
+      midGoal.extend();
       lowGoal.retract();
       storage = false;
       currentMode = NONE;
@@ -124,7 +124,6 @@ void Intake::intake(int state) {
   // Store blocks
   else if (state == 3) {
     storage = true;
-    hood.extend();
     bottomIntake.move_velocity(rpms.MAX_11V_RPM);
     topIntake.move_velocity(rpms.MAX_11V_RPM);
   }
@@ -157,6 +156,13 @@ void Intake::intake(int state) {
     bottomIntake.move_velocity(-rpms.MID_11V_RPM);
     topIntake.move_velocity(-rpms.MID_11V_RPM);
   }  
+
+  // Max speed intake (same as 1, for auton)
+  else if (state == 6) {
+    storage = false;
+    bottomIntake.move_velocity(rpms.MAX_11V_RPM);
+    topIntake.move_velocity(rpms.MAX_11V_RPM);
+  }
 }
 
 // intake is stopped 
@@ -193,7 +199,7 @@ void Intake::stopTOP() {
 
         // midGoal.extend(); Extending is to score long goal
 
-        // hood.extend(); Activate storage
+        // hood.retract(); Activate storage
 
 
 // Run the intake system for drivers
@@ -201,67 +207,27 @@ void Intake::run() {
   // L1: Mid goal
   if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L1)) {
     if (currentMode == MID_GOAL) {
-      // stop
-      currentMode = NONE;
-      intake(0);
-      hood.retract();
-      midGoal.retract();
-      lowGoal.retract();
-      storage = false;
+      setMode(NONE);
     } else {
-      // start mid goal
-      currentMode = MID_GOAL;
-      hood.retract();
-      midGoal.retract();
-      storage = false;
-      intake(5);
+      setMode(MID_GOAL);
     }
   }
 
   // R2: Long goal
   if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_R2)) {
     if (currentMode == LONG_GOAL) {
-      // stop
-      currentMode = NONE;
-      intake(0);
-      hood.retract();
-      midGoal.retract();
-      lowGoal.retract();
-      storage = false;
+      setMode(NONE);
     } else {
-      // start long goal
-      currentMode = LONG_GOAL;
-      hood.retract();
-      if (!midGoal.is_extended()) {
-        midGoal.extend();
-      }
-      storage = false;
-      intake(1);
+      setMode(LONG_GOAL);
     }
   }
 
   // L2: Outtake
   if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_L2)) {
     if (currentMode == OUTTAKE) {
-      // stop
-      currentMode = NONE;
-      intake(0);
-      hood.retract();
-      midGoal.retract();
-      lowGoal.retract();
-      storage = false;
+      setMode(NONE);
     } else {
-      // start outtake
-      currentMode = OUTTAKE;
-      if (!lowGoal.is_extended()) {
-        lowGoal.extend();
-      }
-      storage = false;
-      if (Config::prematches.skillsMode) {
-        intake(10);
-      } else {
-        intake(2);
-      }
+      setMode(OUTTAKE);
     }
   }
 
@@ -269,22 +235,9 @@ void Intake::run() {
   if (master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_R1)) {
     log_event("Storage toggled");
     if (currentMode == STORE) {
-      // stop
-      currentMode = NONE;
-      intake(0);
-      midGoal.retract();
-      lowGoal.retract();
-      storage = false;
+      setMode(NONE);
     } else {
-      // start store
-      currentMode = STORE;
-      midGoal.retract();
-      hood.extend();
-      if (lowGoal.is_extended()) {
-        lowGoal.retract();
-      }
-      storage = true;
-      intake(3);
+      setMode(STORE);
     }
   }
 }
@@ -292,14 +245,13 @@ void Intake::run() {
 // // Color sorting
 void Intake::color_sort() {
   if (Config::prematches.inAuton && Intake::getState() == 1) {
-  // if (Intake::getState() == 1) {
+  if (Intake::getState() == 1) {
     intakeC.set_led_pwm(50);
     if ((intakeC.get_hue() >= 0 && intakeC.get_hue() <= 30.0 && !Config::prematches.allianceIsRed) 
     || (intakeC.get_hue() >= 190.0 && intakeC.get_hue() <= 210.0 && Config::prematches.allianceIsRed)){
-      Intake::intake(2);
-      pros::delay(500);
-      Intake::intake(1);
+      
     } 
+    }
   }
 }
 
@@ -308,5 +260,119 @@ void Intake::park() {
   if(master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_X)) {
       // doublePark.toggle();
   }
+}
+
+bool Intake::colorChanged() {
+  intakeC.set_led_pwm(50);
+  bool isWrongColor = false;
+  if (Config::prematches.allianceIsRed) {
+    if (intakeC.get_hue() >= 190.0 && intakeC.get_hue() <= 210.0) {
+      isWrongColor = true;
+    }
+  } else {
+    if (intakeC.get_hue() >= 0 && intakeC.get_hue() <= 30.0) {
+      isWrongColor = true;
+    }
+  }
+  if (isWrongColor && !detectedOtherColor) {
+    detectedOtherColor = true;
+    return true;
+  }
+  return false;
+}
+
+void Intake::startColorMonitoring() {
+  if (colorTask) {
+    pros::c::task_delete(colorTask);
+  }
+  detectedOtherColor = false; // reset
+  colorTask = pros::c::task_create([](void* param) {
+    Intake* self = static_cast<Intake*>(param);
+    while (true) {
+      if (self->colorChanged()) {
+        self->setMode(Intake::LONG_GOAL);
+        break;
+      }
+      pros::delay(50);
+    }
+  }, this, TASK_PRIORITY_DEFAULT, TASK_STACK_DEPTH_DEFAULT, "Color Monitor");
+}
+
+void Intake::stopColorMonitoring() {
+  if (colorTask) {
+    pros::c::task_delete(colorTask);
+    colorTask = NULL;
+  }
+}
+
+bool Intake::isAllianceColor(double hue) const {
+  if (Config::prematches.allianceIsRed) {
+    return hue >= 0.0 && hue <= 30.0;
+  }
+  return hue >= 190.0 && hue <= 210.0;
+}
+
+bool Intake::isOpponentColor(double hue) const {
+  if (Config::prematches.allianceIsRed) {
+    return hue >= 190.0 && hue <= 210.0;
+  }
+  return hue >= 0.0 && hue <= 30.0;
+}
+
+bool Intake::waitForOpponentColorOrTimeout(int timeoutMs) {
+  const int32_t startTime = pros::millis();
+  bool sawAllianceColor = false;
+  intakeC.set_led_pwm(50);
+
+  while (pros::millis() - startTime < timeoutMs) {
+    const int32_t proximity = intakeC.get_proximity();
+    if (proximity > 50) {
+      const double hue = intakeC.get_hue();
+      if (isAllianceColor(hue)) {
+        sawAllianceColor = true;
+      } else if (sawAllianceColor && isOpponentColor(hue)) {
+        setMode(NONE);
+        return true;
+      }
+    }
+    pros::delay(20);
+  }
+
+  setMode(NONE);
+  return false;
+}
+
+bool Intake::waitForTongueCondition(int timeoutMs, bool emptyMatchloader) {
+  const int32_t startTime = pros::millis();
+  bool sawAllianceColor = false;
+  tongueC.set_led_pwm(50);
+
+  while (pros::millis() - startTime < timeoutMs) {
+    const int32_t proximity = tongueC.get_proximity();
+    if (emptyMatchloader) {
+      // Wait for matchloader to be empty (no blocks detected)
+      if (proximity < 50) {
+        return true; // Empty
+      }
+    } else {
+      // Wait for opponent color after seeing alliance color
+      if (proximity > 50) {
+        // Confirm block presence by checking proximity again after a short delay
+        pros::delay(50);
+        const int32_t confirmProximity = tongueC.get_proximity();
+        if (confirmProximity > 50) {
+          const double hue = tongueC.get_hue();
+          if (isAllianceColor(hue)) {
+            sawAllianceColor = true;
+          } else if (sawAllianceColor && isOpponentColor(hue)) {
+            return true; // Opponent color detected
+          }
+        }
+      }
+    }
+    pros::delay(20);
+  }
+
+  return false; // Timeout
 }
 

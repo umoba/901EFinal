@@ -1,5 +1,7 @@
 #pragma once
 
+#include "pros/rtos.h"
+
 namespace Robot {
 
 /**
@@ -24,11 +26,20 @@ public:
   void park();
   int getState();
   const char* getModeString();
+  bool colorChanged();
+  void startColorMonitoring();
+  void stopColorMonitoring();
+  bool waitForOpponentColorOrTimeout(int timeoutMs);
+  bool waitForTongueCondition(int timeoutMs, bool emptyMatchloader);
   bool storage;
+  bool detectedOtherColor;
   Intake();
   
 private:
   int state;
   IntakeMode currentMode;
+  pros::task_t colorTask;
+  bool isAllianceColor(double hue) const;
+  bool isOpponentColor(double hue) const;
 };
 } // namespace Robot

@@ -80,22 +80,22 @@ namespace Robot {
 
 
       // Odometry Offest
-      static constexpr float VERTICAL_WHEEL_OFFSET_INCHES = 6.5;
+      static constexpr float VERTICAL_WHEEL_OFFSET_INCHES = 2;
       static constexpr float HORIZONTAL_WHEEL_OFFSET_INCHES = 0;
 
       // PID Constants
       // Lateral
-      static constexpr double LATERAL_KP = 14;
+      static constexpr double LATERAL_KP = 10;
       static constexpr double LATERAL_KI = 0;
-      static constexpr double LATERAL_KD = 63;
-      static constexpr double LATERAL_ANTI_WINDUP = 0;
-      static constexpr double LATERAL_SLEW = 1;
+      static constexpr double LATERAL_KD = 35;
+      static constexpr double LATERAL_ANTI_WINDUP = -1;
+      static constexpr double LATERAL_SLEW = 0;
 
       // Angular
-      static constexpr double ANGULAR_KP =9;
-      static constexpr double ANGULAR_KI = 1;
-      static constexpr double ANGULAR_KD = 70;
-      static constexpr double ANGULAR_ANTI_WINDUP = 2;
+      static constexpr double ANGULAR_KP =8;
+      static constexpr double ANGULAR_KI = 0;
+      static constexpr double ANGULAR_KD = 75;
+      static constexpr double ANGULAR_ANTI_WINDUP = 0;
       static constexpr double ANGULAR_SLEW = 0;
       
       // Curvature Constants

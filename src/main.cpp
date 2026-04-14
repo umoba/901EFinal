@@ -3,7 +3,7 @@
 #include "lemlib/pid.hpp"
 #include "pros/misc.h"
 #include "pros/misc.hpp"
-#include "pros/rtos.hpp"
+#include "pros/rtos.h"
 #include "subs_headers/intakes.h"
 #include "subs_headers/tongue.h"
 #include "config.hpp"
@@ -33,7 +33,7 @@ void initialize() {
 
 
 
-  Config::prematches.allianceIsRed = true;
+  Config::prematches.allianceIsRed = false;
 
 
   pros::Task screenTask([&]() {
@@ -91,9 +91,11 @@ void competition_initialize() {
   // chassis.turnToHeading(180,10000);
 
 void autonomous() {
+    
   // prematches.inAuton = true;
   // autonSystem.auton.runSelectedAuton(Config::prematches.routeID);
-  // autonSystem.auton.runSelectedAuton(3);
+  // 3 for right 7, 4 for left 7, 2 for right36, 5 for left36
+  autonSystem.auton.runSelectedAuton(2);
   // chassis.setPose(0,0,0);
   // chassis.turnToHeading(180,10000);
   // chassis.moveToPoint(0,24,10000);
@@ -158,8 +160,8 @@ void opcontrol() {
       // WING CONTROL
     if(master.get_digital_new_press(pros::E_CONTROLLER_DIGITAL_RIGHT)) {
         wing.toggle();   // Y pressed → extend
-
-
+        // hood.retract();
+      hood.extend();
 
         log_event("Wing toggled");
         log_event("Running in %s mode", prematches.allianceIsRed ? "Red" : "Blue");

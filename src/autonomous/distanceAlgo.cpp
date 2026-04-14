@@ -1,7 +1,7 @@
 #include "globals.h"// IWYU pragma: keep
 #include "lemlib/pid.hpp"
 #include "pros/misc.h"
-#include "pros/rtos.hpp"
+#include "pros/rtos.h"
 #include "subs_headers/intakes.h"
 #include "subs_headers/tongue.h"
 #include "config.hpp"
